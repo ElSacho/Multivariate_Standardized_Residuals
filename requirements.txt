@@ -1,11 +1,21 @@
-torch
-numpy
-matplotlib
-scikit-learn
-scipy
-pandas
-argparse
-tqdm
-pot
-seaborn
-covmetrics
+# Python 3.11
+#
+# Install with:  pip install -r requirements.txt
+#
+# Tested with Python 3.11: the example notebook code/example_of_usage_joint_distribution.ipynb
+# runs end to end, and all baseline modules in experiments/code/approaches/ import.
+# The shared packages use the same versions as experiments/code/approaches/multi/requirements.txt,
+# which is only needed for the density-based baselines (HPD, C-PCP, L-CP, PCP).
+
+torch==2.6.0
+numpy==2.2.2
+scipy==1.15.1
+scikit-learn==1.6.1
+pandas==2.2.3
+matplotlib==3.10.0
+seaborn==0.13.2
+tqdm==4.67.1
+pot==0.9.7.post1
+cvxpy==1.9.4
+covmetrics==0.1.2
+jupyter==1.1.1
