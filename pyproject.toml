@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mvsr"
+version = "0.9.0"
+description = "Multivariate standardized residuals for conformal prediction"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+    { name = "Sacha Braun" },
+    { name = "Eugène Berta" },
+    { name = "Michael I. Jordan" },
+    { name = "Francis Bach" },
+]
+requires-python = ">=3.9"
+dependencies = [
+    "torch>=2.0",
+    "numpy>=1.22",
+    "scipy>=1.8",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.urls]
+Repository = "https://github.com/ElSacho/Multivariate_Standardized_Residuals"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
