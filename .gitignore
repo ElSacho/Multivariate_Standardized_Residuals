@@ -14,3 +14,9 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+
+# Experiment outputs that are not part of the repository
+/experiments/smoke/
+/experiments/logs/
+/experiments/slurm/
+checkpoint_path/

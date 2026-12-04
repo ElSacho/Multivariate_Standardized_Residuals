@@ -6,13 +6,15 @@
 Every raw file is downloaded from its public source and checked against a SHA-256 checksum.
 The preprocessing reproduces exactly the files used for the experiments of the paper:
 
-* data/processed_data/<name>.npz       used by generate_experiment_full_and_revealed.py
-* data/processed_data_3Dmin/<name>.npz used by the missing-output and projection experiments
-  (same data, but datasets with 2 outputs get a 3rd output column, see TARGETS below)
+* data/processed_data/<name>.npz       full and revealed outputs (experiments/run.py full_revealed)
+* data/processed_data_3Dmin/<name>.npz missing outputs and projections (same data, but datasets
+  with 2 outputs get a 3rd output column, see TARGETS below)
 
 Each .npz file contains two arrays, X (features) and Y (outputs). Non-numeric columns are
-dropped, and missing values are replaced by the mean of their column (computed on the whole
-dataset, as for the paper).
+dropped. Rows with a missing output (27 rows of Bias) are dropped. Missing features (Bias, rf1,
+rf2) are kept as NaN: the experiments replace them by their mean on the training split. (The
+first version of the paper imputed both with the mean over the whole dataset; --check compares
+with its files outside the missing values.)
 """
 
 import argparse
@@ -153,13 +155,10 @@ def read_house(path):
 # ----------------------------------------------------------------------------------------------
 # Preprocessing (identical to the notebooks used to prepare the data of the paper)
 # ----------------------------------------------------------------------------------------------
-def mean_impute(a):
-    if a.ndim == 2 and np.issubdtype(a.dtype, np.floating):
-        for j in range(a.shape[1]):
-            col = a[:, j]
-            if np.isnan(col).any():
-                col[np.isnan(col)] = np.nanmean(col)
-    return a
+def drop_missing_outputs(X, Y):
+    """Rows with a complete output, and the mask of these rows."""
+    complete = ~np.isnan(Y.astype(np.float64)).any(axis=1)
+    return X[complete], Y[complete], complete
 
 
 def last_columns(df, n_targets, float32):
@@ -183,16 +182,27 @@ def build(name, raw_dir, three_outputs):
         Y = df[targets].values.astype(np.float32)
     else:
         X, Y = last_columns(pd.read_csv(raw_dir / TARGETS[name][0]), k, float32=True)
-    return mean_impute(X), mean_impute(Y)
+    return drop_missing_outputs(X, Y)
 
 
-def compare(name, folder, X, Y, ref_dir):
+def compare(name, folder, X, Y, kept, ref_dir):
     ref_file = ref_dir / folder / f"{name}.npz"
     if not ref_file.exists():
         return f"no reference file {ref_file}"
     ref = np.load(ref_file)
-    same = all(np.array_equal(a, ref[k]) and a.dtype == ref[k].dtype for a, k in ((X, "X"), (Y, "Y")))
-    return "identical to reference" if same else "DIFFERENT from reference"
+    Xr, Yr = ref["X"], ref["Y"]
+    note = ""
+    if len(Yr) != len(kept):
+        return "DIFFERENT from reference"
+    if not kept.all():  # rows with missing outputs, now dropped
+        Xr, Yr = Xr[kept], Yr[kept]
+        note = f", {(~kept).sum()} rows with missing outputs dropped"
+    observed = ~np.isnan(X)  # missing features are no longer imputed here
+    same = (X.dtype == Xr.dtype and Y.dtype == Yr.dtype and np.array_equal(Y, Yr)
+            and np.array_equal(X[observed], Xr[observed]))
+    if not observed.all():
+        note += f", {(~observed).sum()} missing features kept as NaN"
+    return ("identical to reference" + note) if same else "DIFFERENT from reference"
 
 
 def main():
@@ -216,11 +226,11 @@ def main():
         out_dir.mkdir(parents=True, exist_ok=True)
         print(f"Processed files -> {out_dir}")
         for name in TARGETS:
-            X, Y = build(name, raw_dir, three_outputs)
+            X, Y, kept = build(name, raw_dir, three_outputs)
             np.savez(out_dir / f"{name}.npz", X=X, Y=Y)
             line = f"  {name:7s} X {str(X.shape):12s} Y {str(Y.shape):10s}"
             if args.check:
-                result = compare(name, folder, X, Y, args.check)
+                result = compare(name, folder, X, Y, kept, args.check)
                 failures += result.startswith("DIFFERENT")
                 line += f"  {result}"
             print(line)

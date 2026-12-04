@@ -19,7 +19,7 @@ class CustomLogger(Callback):
         self.val_losses.append(loss)
 
 
-def get_lightning_trainer(max_epochs):
+def get_lightning_trainer(rc):
     # Might be better to do this in the future:
     # Rule of thumb:
     # - Validation set of size val_size = min(2500, 0.1 * n)
@@ -36,7 +36,7 @@ def get_lightning_trainer(max_epochs):
         save_top_k=1,  # save k best models (determined by above metric)
         save_last=False,  # save model from last epoch
         verbose=False,
-        dirpath="checkpoint_path/",
+        dirpath=str(rc.checkpoints_path),
         filename='epoch_{epoch:04d}',
         auto_insert_metric_name=False,
     )
@@ -50,18 +50,16 @@ def get_lightning_trainer(max_epochs):
 
     callbacks = [ckpt, es, CustomLogger()]
 
-    # accelerator = {
-    #     'cpu': 'cpu',
-    #     'cuda': 'gpu',
-    # }[rc.config.device]
-    accelerator = "cpu"
+    accelerator = {
+        'cpu': 'cpu',
+        'cuda': 'gpu',
+    }[rc.config.device]
 
     return Trainer(
         accelerator=accelerator,
         devices=1,
         min_epochs=1,
-        # max_epochs=2 if rc.config.fast else 5000,
-        max_epochs=max_epochs,
+        max_epochs=2 if rc.config.fast else 5000,
         # number of validation steps to execute at the beginning of the training
         num_sanity_val_steps=0,
         log_every_n_steps=1,

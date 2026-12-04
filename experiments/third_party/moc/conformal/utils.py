@@ -84,9 +84,9 @@ def to_latent_space(model, x, y):
     from moc.models.mqf2.lightning_module import MQF2LightningModule
     from moc.models.glow.glow import GlowPreTrained
 
-    if model.__class__.__name__ == "MQF2LightningModule":
+    if isinstance(model, MQF2LightningModule):
         z = model.model.flow.forward(y, x)
-    elif model.__class__.__name__ == "GlowPreTrained":
+    elif isinstance(model, GlowPreTrained):
         front_shape = y.shape[:-1]
         y = y.reshape((front_shape.numel(),) + model.output_shape)
         z = model.model.inverse_and_log_det(y)[0]
